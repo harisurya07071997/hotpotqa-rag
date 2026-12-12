@@ -1,4 +1,7 @@
+# pip install sentence_transformers
+
 import json
+import yaml
 import numpy as np
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
@@ -111,17 +114,30 @@ class HotpotQACorpusEmbedder:
         print("Embedding is generated and stored successfully.")
 
 
+def main(config):
+
+    # call embedder
+    embedder= HotpotQACorpusEmbedder(model_name= config["embedding"]["model_name"], batch_size= config["embedding"]["batch_size"], device= config["embedding"]["device"])
+
+    embedder.run(input_path= Path(config["dataset"]["input_dir"]) / "train" / "train_corpus.json",
+                 out_dir=  Path(config["dataset"]["input_dir"]) / "train",
+                 output_filename= "train_embeddings.npy")
+        
+    embedder.run(input_path= Path(config["dataset"]["input_dir"]) / "validation" / "validation_corpus.json",
+                 out_dir= Path(config["dataset"]["input_dir"]) / "validation",
+                 output_filename="validation_embeddings.npy")
+
+    print("Embeddings are generated and stored successfully")
+
+
 
 if __name__ == "__main__":
-    embedder= HotpotQACorpusEmbedder(model_name= "BAAI/bge-small-en-v1.5", batch_size= 64, device= "cuda")
-    
-    embedder.run(input_path= ROOT / "dataset" / "Processed" / "train_corpus.json",
-                 out_dir= ROOT / "artifacts" / "embeddings",
-                 output_filename= "train_embeddings.npy")
-    
-    embedder.run(input_path=ROOT / "dataset" / "Processed" / "validation_corpus.json",
-                 out_dir=ROOT / "artifacts" / "embeddings",
-                 output_filename="validation_embeddings.npy")
+
+    # load Config.yaml file
+    with open("./hotpotqa_rag/embedding/Config.yaml", "r") as file:
+        config= yaml.safe_load(file) 
+
+    main(config)
 
     exit(0)
 
