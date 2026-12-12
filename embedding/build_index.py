@@ -1,4 +1,5 @@
 import faiss
+import yaml
 import numpy as np
 from pathlib import Path
 
@@ -18,7 +19,7 @@ def build_faiss_index(embeddings: np.array, output_dir: Path, mode: str):
     # embedding dimension
     dimension= embeddings.shape[-1]
 
-    # initialize inner product (no vector search efficiency)
+    # initialize inner product (exact brute-force inner-product search)
     index= faiss.IndexFlatIP(dimension)
 
     index.add(embeddings)
@@ -31,19 +32,31 @@ def build_faiss_index(embeddings: np.array, output_dir: Path, mode: str):
     print(f"{mode} index was created and stored in {output_dir} successfully")
 
 
+def main(config):
 
-if __name__ == "__main__":
+    dataset_path= config["dataset"]["input_dir"]
+    train_embed_path= Path(dataset_path) / "train" / "train_embeddings.npy"
+    valid_embed_path= Path(dataset_path) / "validation" / "validation_embeddings.npy"
 
-    OUT_DIR= ROOT / "artifacts" / "vector_index"
-
-    train_embed_path= ROOT / "artifacts" / "embeddings" / "train_embeddings.npy"
-    valid_embed_path= ROOT / "artifacts" / "embeddings" / "validation_embeddings.npy"
+    if not train_embed_path.is_file() or not valid_embed_path.is_file():
+        raise FileNotFoundError(f"Embeddings files not found. Check whether the embedding.npy files exists in both train and validation in {dataset_path}")
 
     train_embeddings= np.load(train_embed_path)
     valid_embeddings= np.load(valid_embed_path)
 
     # train index creation
-    build_faiss_index(train_embeddings, output_dir= OUT_DIR, mode= "train")
-    build_faiss_index(valid_embeddings, output_dir= OUT_DIR, mode= "validation")
+    build_faiss_index(train_embeddings, output_dir= dataset_path, mode= "train")
+    build_faiss_index(valid_embeddings, output_dir= dataset_path, mode= "validation")
 
-    exit(0)
+    print(f"FAISS vector Indexing is successfully build and saved in {dataset_path}")
+
+
+
+if __name__ == "__main__":
+
+    with open("./hotpotqa_rag/embedding/Config.yaml", "r") as file:
+        config= yaml.safe_load(file)
+
+    main(config)
+
+    exit(0)    
