@@ -1,0 +1,8 @@
+dataset:
+  input_dir: "./hotpotqa_rag/dataset/Processed"
+    
+
+embedding:
+   model_name: "BAAI/bge-small-en-v1.5"
+   batch_size: 128
+   device: "cuda"
