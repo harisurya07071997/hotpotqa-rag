@@ -6,9 +6,6 @@ import numpy as np
 from pathlib import Path
 from sentence_transformers import SentenceTransformer
 
-# root dir
-ROOT= Path(__file__).resolve().parents[1]
-
 
 
 class HotpotQACorpusEmbedder:
@@ -119,12 +116,12 @@ def main(config):
     # call embedder
     embedder= HotpotQACorpusEmbedder(model_name= config["embedding"]["model_name"], batch_size= config["embedding"]["batch_size"], device= config["embedding"]["device"])
 
-    embedder.run(input_path= Path(config["dataset"]["input_dir"]) / "train" / "train_corpus.json",
-                 out_dir=  Path(config["dataset"]["input_dir"]) / "train",
+    embedder.run(input_path= Path(config["dataset"]["train_path"] / "train_corpus.json"),
+                 out_dir=  Path(config["dataset"]["train_path"]),
                  output_filename= "train_embeddings.npy")
         
-    embedder.run(input_path= Path(config["dataset"]["input_dir"]) / "validation" / "validation_corpus.json",
-                 out_dir= Path(config["dataset"]["input_dir"]) / "validation",
+    embedder.run(input_path= Path(config["dataset"]["validation_path"] / "validation_corpus.json"),
+                 out_dir= Path(config["dataset"]["validation_path"]),
                  output_filename="validation_embeddings.npy")
 
     print("Embeddings are generated and stored successfully")

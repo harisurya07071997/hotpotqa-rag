@@ -1,8 +1,10 @@
 dataset:
   input_dir: "./hotpotqa_rag/dataset/Processed"
+  train_path: "./hotpotqa_rag/dataset/Processed/train"
+  validation_path: "./hotpotqa_rag/dataset/Processed/validation"
     
 
 embedding:
    model_name: "BAAI/bge-small-en-v1.5"
    batch_size: 128
-   device: "cuda"
+   device: "cpu"

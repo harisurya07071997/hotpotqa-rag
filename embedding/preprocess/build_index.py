@@ -4,9 +4,6 @@ import numpy as np
 from pathlib import Path
 
 
-ROOT= Path(__file__).resolve().parents[1]
-
-
 # faiss index creation
 def build_faiss_index(embeddings: np.array, output_dir: Path, mode: str):
     """

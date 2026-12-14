@@ -1,0 +1,5 @@
+*.json
+*.npy
+*.index
+dataset/Original/
+__pycache__/
