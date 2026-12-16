@@ -1,5 +1,6 @@
 *.json
 *.npy
 *.index
+*.csv
 dataset/Original/
 __pycache__/

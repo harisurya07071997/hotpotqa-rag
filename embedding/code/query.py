@@ -4,15 +4,15 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 import faiss
 import time
+from pathlib import Path
 
 
 class HotpotQARetriever:
     
-    def __init__(self, config_path: str, index_path: str, q_to_index_path: str):
+    def __init__(self, config: str, index_path: str, q_to_index_path: str):
 
-        with open(config_path, "r") as file:
-            self.config= yaml.safe_load(file)
-
+        self.config= config
+        
         start= time.perf_counter()
         with open(q_to_index_path, "r", encoding= "utf-8") as file:
             self.q_to_index= json.load(file)
@@ -20,7 +20,7 @@ class HotpotQARetriever:
         print(f"Question ID -> Candidate ID map : {time.perf_counter() - start:.2f} seconds.")
 
         start= time.perf_counter()
-        self.index= faiss.read_index(index_path)
+        self.index= faiss.read_index(str(index_path))
 
         print(f"FAISS Index: {time.perf_counter() - start:.2f} seconds.")
 
@@ -70,7 +70,7 @@ def main():
     question= "Which magazine was started first Arthur's Magazine or First for Women?"
     question_id= "5a7a06935542990198eaf050"
 
-    retriever= HotpotQARetriever(config_path, index_path= index_path, q_to_index_path= q_to_index_path)
+    retriever= HotpotQARetriever(config, index_path= index_path, q_to_index_path= q_to_index_path)
 
     k= 5
     scores, indices= retriever.run(question, question_id, top_k= k)
@@ -82,8 +82,12 @@ def main():
 if __name__ == "__main__":
 
     config_path= "./hotpotqa_rag/embedding/Config.yaml"
-    index_path= "./hotpotqa_rag/dataset/Processed/train/train.index"
-    q_to_index_path= "./hotpotqa_rag/dataset/Processed/train/train_q_id_to_index_map.json"
+    
+    with open(config_path, "r") as file:
+        config= yaml.safe_load(file)
+    
+    index_path= Path(config["dataset"]["train_path"] / "train.index")
+    q_to_index_path= Path(config["dataset"]["train_path"] / "train_q_id_to_index_map.json")
 
     main()
 
