@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from ..code.query import HotpotQARetriever
 import pandas as pd
+import numpy as np
 
 class HotpotQARetrieverEvaluation:
 
@@ -24,6 +25,8 @@ class HotpotQARetrieverEvaluation:
         retrieved_documents= []
         rank= 1
         for score, idx in zip(scores, indices):
+            if idx == -1:
+                continue
 
             # fetch document of the given index
             document= self.corpus[idx]
@@ -53,6 +56,9 @@ class HotpotQARetrieverEvaluation:
         retriever evaluation pipeline
         """
 
+        question_id= gt_documents["question_id"]
+        question_text= gt_documents["question"]
+        answer_text= gt_documents["answer"]
         if "supporting_facts" in gt_documents:
             supporting_facts= gt_documents["supporting_facts"]  
         else:
@@ -69,7 +75,15 @@ class HotpotQARetrieverEvaluation:
             raise ValueError("supporting_facts is empty")
 
         if top_k_documents == 0:
-            return 0.0, 0.0
+            return {"question_id": question_id,
+                    "question": question_text,
+                    "answer": answer_text,
+                    f"precision@{top_k_documents}": 0, 
+                    f"recall@{top_k_documents}": 0,
+                    f"rr@{top_k_documents}": 0,
+                    "relevant_documents": [],
+                    "supporting_facts": supporting_facts
+                    }
         
 
         for gt in supporting_facts:
@@ -84,12 +98,25 @@ class HotpotQARetrieverEvaluation:
                 if gt_title == pred_title and gt_sentence_id == pred_sentence_id:
                     relevant_documents.append(candidate)
 
+        if len(relevant_documents) > 0:
+            first_relevant_document= min(relevant_documents, key= lambda x: x["rank"])
+            rank= first_relevant_document["rank"]
+            reciprocal_rank= 1 / rank
+
+        else:
+            reciprocal_rank = 0
+
         precision_k= len(relevant_documents) / top_k_documents
         recall_k= len(relevant_documents) / total_relevant_documents
 
-        return {f"precision@{top_k_documents}": precision_k, 
+        return {"question_id": question_id,
+                "question": question_text,
+                "answer": answer_text,
+                f"precision@{top_k_documents}": precision_k, 
                 f"recall@{top_k_documents}": recall_k,
-                #f"mrr@{top_k_documents}": mrr_k
+                f"rr@{top_k_documents}": reciprocal_rank,
+                "relevant_documents": relevant_documents,
+                "supporting_facts": supporting_facts
                 }
 
 
@@ -108,19 +135,26 @@ def main():
     evaluator= HotpotQARetrieverEvaluation(validation_path)
 
     results= []
+    top_k= config["retrieval"]["top_k"]
 
     for gt_documents in ground_truth:
 
-        top_scores, top_indices= retriever.run(gt_documents["question"], gt_documents["question_id"], top_k= config["retrieval"]["top_k"]) 
+
+        top_scores, top_indices= retriever.run(gt_documents["question"], gt_documents["question_id"], top_k= top_k) 
 
         retrieved_documents= evaluator.fetch_metadata_from_ids(top_scores, top_indices)
 
         result= evaluator.evaluate(retrieved_documents, gt_documents)
 
-        results.append({"question_id": gt_documents["question_id"], **result})
+        results.append(result)
 
 
     df= pd.DataFrame(results)
+
+    mean_precision= np.mean(df[f"precision@{top_k}"])
+    mean_recall= np.mean(df[f"recall@{top_k}"])
+    mean_rr= np.mean(df[f"rr@{top_k}"])
+    print(f"Mean : Precision@{top_k}: {mean_precision} | Recall@{top_k}: {mean_recall} | MRR@{top_k}: {mean_rr}")
 
     output_path= Path(config["dataset"]["output_path"])
     output_path.mkdir(parents=True, exist_ok=True)
