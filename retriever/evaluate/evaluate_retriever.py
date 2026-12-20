@@ -81,8 +81,10 @@ class HotpotQARetrieverEvaluation:
                     f"precision@{top_k_documents}": 0, 
                     f"recall@{top_k_documents}": 0,
                     f"rr@{top_k_documents}": 0,
+                    "retrieved_documents": retrieved_documents,
                     "relevant_documents": [],
-                    "supporting_facts": supporting_facts
+                    "supporting_facts": supporting_facts,
+                    "supporting_facts_coverage": 0
                     }
         
 
@@ -115,8 +117,10 @@ class HotpotQARetrieverEvaluation:
                 f"precision@{top_k_documents}": precision_k, 
                 f"recall@{top_k_documents}": recall_k,
                 f"rr@{top_k_documents}": reciprocal_rank,
+                "retrieved_documents": retrieved_documents,
                 "relevant_documents": relevant_documents,
-                "supporting_facts": supporting_facts
+                "supporting_facts": supporting_facts,
+                "supporting_facts_coverage": len(relevant_documents)
                 }
 
 
@@ -139,7 +143,6 @@ def main():
 
     for gt_documents in ground_truth:
 
-
         top_scores, top_indices= retriever.run(gt_documents["question"], gt_documents["question_id"], top_k= top_k) 
 
         retrieved_documents= evaluator.fetch_metadata_from_ids(top_scores, top_indices)
@@ -159,7 +162,7 @@ def main():
     output_path= Path(config["dataset"]["output_path"])
     output_path.mkdir(parents=True, exist_ok=True)
 
-    output_path = output_path / "retrieval_evaluation.csv"
+    output_path = output_path / f"retrieval_evaluation_top_{top_k}.csv"
     df.to_csv(output_path, index=False)
 
     print(f"Evaluation results saved to: {output_path}")
@@ -172,7 +175,7 @@ def main():
 
 if __name__ == "__main__":
 
-    config_path= "./hotpotqa_rag/embedding/Config.yaml"
+    config_path= "./hotpotqa_rag/retriever/Config.yaml"
 
     with open(config_path, "r") as file:
         config= yaml.safe_load(file)
