@@ -112,31 +112,37 @@ hotpotqa_rag/
 These results represent the initial dense retrieval baseline. Further investigation is required before treating them as a fully verified benchmark.
 
 ## 6. Current Investigation
+## Retrieval Error Analysis
 
-During validation, 195 questions were identified where the retriever returned no relevant supporting documents in the top-5 results.
+The initial dense retrieval baseline identified 195 validation questions where no relevant supporting documents were retrieved in the Top-5 results.
 
-The current investigation focuses on understanding the cause layer by layer:
+A layer-by-layer investigation was conducted to understand the causes of retrieval failures:
 
-- Validation corpus construction and ground-truth alignment.
-- Mapping between corpus records, embedding positions, and FAISS vector IDs.
-- Question-specific candidate filtering.
-- Retrieval ranking and relevance.
+- **Corpus and Ground-Truth Alignment:** Examined validation corpus construction and supporting-fact alignment.
+- **Index Mapping:** Investigated mappings between corpus records, embedding positions, and FAISS vector IDs.
+- **Candidate Filtering:** Verified question-specific candidate document filtering.
+- **Retrieval Ranking:** Analysed supporting-evidence rankings and alternative query formulations.
 
-The objective is to identify whether the issue originates from preprocessing, index mapping, or retrieval performance before making changes to the existing baseline.
+The analysis highlighted limitations in dense retrieval, particularly when retrieving evidence involving specific entities and relationships across multiple supporting documents.
+
+These findings motivated the investigation of lexical and hybrid retrieval approaches.
 
 ## 7. Planned Improvements
 
-1. Complete retrieval error analysis.
-2. Verify corpus-to-index alignment.
-3. Investigate and improve retrieval performance based on observed errors.
-4. Integrate an LLM for answer generation.
-5. Evaluate generated answers using Exact Match and F1.
-6. Evaluate evidence grounding and the overall RAG pipeline.
+1. Complete BM25 retrieval implementation and evaluate it against the dense retrieval baseline.
+2. Develop hybrid retrieval by combining dense and BM25 retrieval results.
+3. Compare retrieval approaches using consistent validation datasets, candidate pools, and evaluation metrics.
+4. Investigate iterative, evidence-informed retrieval to improve multi-hop evidence coverage.
+5. Integrate an LLM for intermediate reasoning and final answer generation.
+6. Evaluate generated answers using Exact Match and F1.
+7. Evaluate evidence grounding and overall RAG pipeline performance.
 
 ## 8. Project Development Approach
 
-This project follows an incremental implementation approach.
+This project follows an incremental, evaluation-driven development approach.
 
-Each component is implemented and evaluated independently before moving towards the next stage. Baseline results are retained so that future improvements can be measured against the original implementation.
+Each retrieval component is implemented and evaluated independently before integrating it into the larger RAG pipeline.
 
-**Current milestone:** Dense retrieval V1 and baseline evaluation.
+The original dense retrieval baseline is retained as a reference for measuring improvements. Subsequent approaches are evaluated using consistent datasets, candidate pools, and retrieval metrics.
+
+**Current Milestone:** Dense Retrieval V1 completed with baseline evaluation and retrieval error analysis. BM25 retrieval implementation and evaluation are in progress, followed by hybrid retrieval.
